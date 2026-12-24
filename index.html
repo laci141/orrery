@@ -12,7 +12,7 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--txt)}
 canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
-#bgA,#bgB{z-index:0}#bgB{z-index:1}#scene{z-index:3;touch-action:none}
+#bgA,#bgB{z-index:0}#bgB{z-index:1}#bgBlur{z-index:2}#scene{z-index:3;touch-action:none}
 /* starfield canvases bleed past the viewport (parallax shift); the wrapper clips them so the page never widens */
 #bgWrap{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
 /* colour wash behind the glass panels: above the starfield canvases, below #scene (transparent) */
@@ -142,7 +142,7 @@ button:focus-visible,.tab:focus-visible,.langBtn:focus-visible,.palBtn:focus-vis
 </style>
 </head>
 <body>
-<div id="bgWrap"><canvas id="bgA"></canvas><canvas id="bgB"></canvas></div><canvas id="scene"></canvas>
+<div id="bgWrap"><canvas id="bgA"></canvas><canvas id="bgB"></canvas><canvas id="bgBlur"></canvas></div><canvas id="scene"></canvas>
 <div id="fadein"></div>
 <div id="panel" class="glass">
   <button type="button" id="pullTab" aria-label="Settings panel" aria-controls="panel" aria-expanded="false"></button>
@@ -177,10 +177,10 @@ button:focus-visible,.tab:focus-visible,.langBtn:focus-visible,.palBtn:focus-vis
 "use strict";
 /* ============ I18N ============ */
 const I18N={
-en:{tabSys:"System",tabVis:"Visuals",tabSnd:"Sound",speed:"Time speed",daysPerS:"d/s",paused:"paused",tilt:"Camera tilt",zoom:"Zoom",kepler:"Kepler motion",orbits:"Orbit paths",trails:"Trails",labels:"Labels",asteroids:"Asteroid belt",kuiper:"Kuiper belt",moon:"Moon",parallax:"Parallax",summon:"Summon comet ☄",palettes:"Palette",autoPal:"Auto-switch palette",boost:"Colour boost",nebula:"Nebula density",zodiac:"Zodiacal light",guard:"Performance guard",photo:"Photo",copy:"Copy link",projector:"Projector",hideui:"Hide UI",sound:"Enable sound",master:"Master volume",drone:"Space drone",wind:"Solar wind",chimes:"Orbit chimes",shimmer:"Comet shimmer",follow:"Follow the simulation",palClassic:"Classic",palIndigo:"Deep Indigo",palNebula:"Warm Nebula",palIce:"Ice",linkCopied:"Link copied to clipboard",photoSaved:"Photo saved",guardOn:"Performance guard: reduced detail for smooth motion",projOn:"Projector mode — Esc to exit",cometSummoned:"A new comet plunges sunward…",keplerCap:"Planets do not move at constant speed. They fall toward the Sun, fastest at perihelion — Kepler saw it in 1609.",years:"y",days:"d",rate:"rate",season:"Season",spring:"Spring",summer:"Summer",autumn:"Autumn",winter:"Winter",period:"Period",dist:"Mean distance",fast:"near perihelion — moving fast",slow:"near aphelion — moving slow",mid:"mid-orbit",hint:"H hide UI · F fullscreen · P photo · Space projector · M sound · 1–8 follow planet · C comet · Esc release",moonN:"Moon",comet:"Comet",comets:"Comets",actions:"Actions",quickCtl:"Quick controls",pauseTime:"Pause time",prevPlanet:"Previous planet",nextPlanet:"Next planet",mercury:"Mercury",venus:"Venus",earth:"Earth",mars:"Mars",jupiter:"Jupiter",saturn:"Saturn",uranus:"Uranus",neptune:"Neptune",pluto:"Pluto"},
-hu:{tabSys:"Rendszer",tabVis:"Látvány",tabSnd:"Hang",speed:"Idő sebesség",daysPerS:"nap/mp",paused:"szünetel",tilt:"Kamera dőlés",zoom:"Nagyítás",kepler:"Kepler-mozgás",orbits:"Pályavonalak",trails:"Csóvák",labels:"Címkék",asteroids:"Kisbolygóöv",kuiper:"Kuiper-öv",moon:"Hold",parallax:"Parallaxis",summon:"Üstökös idézése ☄",palettes:"Paletta",autoPal:"Automatikus palettaváltás",boost:"Színerősítés",nebula:"Köd sűrűség",zodiac:"Állatövi fény",guard:"Teljesítményőr",photo:"Fotó",copy:"Link másolása",projector:"Projektor",hideui:"UI elrejtése",sound:"Hang bekapcsolása",master:"Fő hangerő",drone:"Űr-zúgás",wind:"Napszél",chimes:"Pálya-csengők",shimmer:"Üstökös-csillám",follow:"Kövesse a szimulációt",palClassic:"Klasszikus",palIndigo:"Mély indigó",palNebula:"Meleg köd",palIce:"Jég",linkCopied:"Link a vágólapra másolva",photoSaved:"Fotó mentve",guardOn:"Teljesítményőr: kevesebb részlet a sima mozgásért",projOn:"Projektor mód — Esc a kilépéshez",cometSummoned:"Új üstökös zuhan a Nap felé…",keplerCap:"A bolygók nem állandó sebességgel haladnak. A Nap felé esnek, napközelben a leggyorsabbak — Kepler 1609-ben látta meg.",years:"év",days:"nap",rate:"ütem",season:"Évszak",spring:"Tavasz",summer:"Nyár",autumn:"Ősz",winter:"Tél",period:"Keringési idő",dist:"Közepes távolság",fast:"napközelben — gyorsan halad",slow:"naptávolban — lassan halad",mid:"pálya közepén",hint:"H UI elrejtés · F teljes képernyő · P fotó · Szóköz projektor · M hang · 1–8 bolygókövetés · C üstökös · Esc elenged",moonN:"Hold",comet:"Üstökös",comets:"Üstökösök",actions:"Műveletek",quickCtl:"Gyorsvezérlők",pauseTime:"Idő megállítása",prevPlanet:"Előző bolygó",nextPlanet:"Következő bolygó",mercury:"Merkúr",venus:"Vénusz",earth:"Föld",mars:"Mars",jupiter:"Jupiter",saturn:"Szaturnusz",uranus:"Uránusz",neptune:"Neptunusz",pluto:"Plútó"},
-ro:{tabSys:"Sistem",tabVis:"Vizual",tabSnd:"Sunet",speed:"Viteza timpului",daysPerS:"zile/s",paused:"pauză",tilt:"Înclinare cameră",zoom:"Zoom",kepler:"Mișcare Kepler",orbits:"Traiectorii",trails:"Urme",labels:"Etichete",asteroids:"Centura de asteroizi",kuiper:"Centura Kuiper",moon:"Luna",parallax:"Paralaxă",summon:"Invocă o cometă ☄",palettes:"Paletă",autoPal:"Schimbare automată",boost:"Intensitate culoare",nebula:"Densitate nebuloasă",zodiac:"Lumină zodiacală",guard:"Gardian de performanță",photo:"Foto",copy:"Copiază linkul",projector:"Proiector",hideui:"Ascunde UI",sound:"Activează sunetul",master:"Volum principal",drone:"Zumzet spațial",wind:"Vânt solar",chimes:"Clopoței orbitali",shimmer:"Sclipire cometă",follow:"Urmează simularea",palClassic:"Clasic",palIndigo:"Indigo profund",palNebula:"Nebuloasă caldă",palIce:"Gheață",linkCopied:"Link copiat în clipboard",photoSaved:"Fotografie salvată",guardOn:"Gardian: detalii reduse pentru mișcare lină",projOn:"Mod proiector — Esc pentru ieșire",cometSummoned:"O nouă cometă se prăbușește spre Soare…",keplerCap:"Planetele nu se mișcă cu viteză constantă. Ele cad spre Soare, cel mai repede la periheliu — Kepler a văzut asta în 1609.",years:"ani",days:"zile",rate:"ritm",season:"Anotimp",spring:"Primăvară",summer:"Vară",autumn:"Toamnă",winter:"Iarnă",period:"Perioadă",dist:"Distanța medie",fast:"aproape de periheliu — se mișcă repede",slow:"aproape de afeliu — se mișcă încet",mid:"la mijlocul orbitei",hint:"H ascunde UI · F ecran complet · P foto · Spațiu proiector · M sunet · 1–8 urmărește planeta · C cometă · Esc eliberează",moonN:"Luna",comet:"Cometă",comets:"Comete",actions:"Acțiuni",quickCtl:"Comenzi rapide",pauseTime:"Oprește timpul",prevPlanet:"Planeta anterioară",nextPlanet:"Planeta următoare",mercury:"Mercur",venus:"Venus",earth:"Pământ",mars:"Marte",jupiter:"Jupiter",saturn:"Saturn",uranus:"Uranus",neptune:"Neptun",pluto:"Pluto"},
-de:{tabSys:"System",tabVis:"Optik",tabSnd:"Klang",speed:"Zeitgeschwindigkeit",daysPerS:"Tage/s",paused:"pausiert",tilt:"Kameraneigung",zoom:"Zoom",kepler:"Kepler-Bewegung",orbits:"Bahnlinien",trails:"Spuren",labels:"Beschriftung",asteroids:"Asteroidengürtel",kuiper:"Kuipergürtel",moon:"Mond",parallax:"Parallaxe",summon:"Komet beschwören ☄",palettes:"Palette",autoPal:"Automatischer Wechsel",boost:"Farbverstärkung",nebula:"Nebeldichte",zodiac:"Zodiakallicht",guard:"Leistungswächter",photo:"Foto",copy:"Link kopieren",projector:"Projektor",hideui:"UI ausblenden",sound:"Ton aktivieren",master:"Gesamtlautstärke",drone:"Weltraum-Dröhnen",wind:"Sonnenwind",chimes:"Bahnenklänge",shimmer:"Kometenschimmer",follow:"Der Simulation folgen",palClassic:"Klassisch",palIndigo:"Tiefes Indigo",palNebula:"Warmer Nebel",palIce:"Eis",linkCopied:"Link in Zwischenablage kopiert",photoSaved:"Foto gespeichert",guardOn:"Leistungswächter: weniger Details für flüssige Bewegung",projOn:"Projektormodus — Esc zum Beenden",cometSummoned:"Ein neuer Komet stürzt zur Sonne…",keplerCap:"Planeten bewegen sich nicht mit konstanter Geschwindigkeit. Sie fallen zur Sonne, am schnellsten im Perihel — Kepler erkannte es 1609.",years:"J",days:"T",rate:"Rate",season:"Jahreszeit",spring:"Frühling",summer:"Sommer",autumn:"Herbst",winter:"Winter",period:"Umlaufzeit",dist:"Mittlere Distanz",fast:"nahe Perihel — schnell",slow:"nahe Aphel — langsam",mid:"mittlere Bahn",hint:"H UI ausblenden · F Vollbild · P Foto · Leertaste Projektor · M Ton · 1–8 Planet folgen · C Komet · Esc loslassen",moonN:"Mond",comet:"Komet",comets:"Kometen",actions:"Aktionen",quickCtl:"Schnellsteuerung",pauseTime:"Zeit anhalten",prevPlanet:"Vorheriger Planet",nextPlanet:"Nächster Planet",mercury:"Merkur",venus:"Venus",earth:"Erde",mars:"Mars",jupiter:"Jupiter",saturn:"Saturn",uranus:"Uranus",neptune:"Neptun",pluto:"Pluto"}
+en:{tabSys:"System",tabVis:"Visuals",tabSnd:"Sound",speed:"Time speed",daysPerS:"d/s",paused:"paused",tilt:"Camera tilt",zoom:"Zoom",kepler:"Kepler motion",orbits:"Orbit paths",trails:"Trails",labels:"Labels",asteroids:"Asteroid belt",kuiper:"Kuiper belt",moon:"Moon",parallax:"Parallax",summon:"Summon comet ☄",palettes:"Palette",autoPal:"Auto-switch palette",boost:"Colour boost",nebula:"Nebula density",blur:"Background blur",zodiac:"Zodiacal light",guard:"Performance guard",photo:"Photo",copy:"Copy link",projector:"Projector",hideui:"Hide UI",sound:"Enable sound",master:"Master volume",drone:"Space drone",wind:"Solar wind",chimes:"Orbit chimes",shimmer:"Comet shimmer",follow:"Follow the simulation",palClassic:"Classic",palIndigo:"Deep Indigo",palNebula:"Warm Nebula",palIce:"Ice",linkCopied:"Link copied to clipboard",photoSaved:"Photo saved",guardOn:"Performance guard: reduced detail for smooth motion",projOn:"Projector mode — Esc to exit",cometSummoned:"A new comet plunges sunward…",keplerCap:"Planets do not move at constant speed. They fall toward the Sun, fastest at perihelion — Kepler saw it in 1609.",years:"y",days:"d",rate:"rate",season:"Season",spring:"Spring",summer:"Summer",autumn:"Autumn",winter:"Winter",period:"Period",dist:"Mean distance",fast:"near perihelion — moving fast",slow:"near aphelion — moving slow",mid:"mid-orbit",hint:"H hide UI · F fullscreen · P photo · Space projector · M sound · 1–8 follow planet · C comet · Esc release",moonN:"Moon",comet:"Comet",comets:"Comets",actions:"Actions",quickCtl:"Quick controls",pauseTime:"Pause time",prevPlanet:"Previous planet",nextPlanet:"Next planet",mercury:"Mercury",venus:"Venus",earth:"Earth",mars:"Mars",jupiter:"Jupiter",saturn:"Saturn",uranus:"Uranus",neptune:"Neptune",pluto:"Pluto"},
+hu:{tabSys:"Rendszer",tabVis:"Látvány",tabSnd:"Hang",speed:"Idő sebesség",daysPerS:"nap/mp",paused:"szünetel",tilt:"Kamera dőlés",zoom:"Nagyítás",kepler:"Kepler-mozgás",orbits:"Pályavonalak",trails:"Csóvák",labels:"Címkék",asteroids:"Kisbolygóöv",kuiper:"Kuiper-öv",moon:"Hold",parallax:"Parallaxis",summon:"Üstökös idézése ☄",palettes:"Paletta",autoPal:"Automatikus palettaváltás",boost:"Színerősítés",nebula:"Köd sűrűség",blur:"Háttér homályosítása",zodiac:"Állatövi fény",guard:"Teljesítményőr",photo:"Fotó",copy:"Link másolása",projector:"Projektor",hideui:"UI elrejtése",sound:"Hang bekapcsolása",master:"Fő hangerő",drone:"Űr-zúgás",wind:"Napszél",chimes:"Pálya-csengők",shimmer:"Üstökös-csillám",follow:"Kövesse a szimulációt",palClassic:"Klasszikus",palIndigo:"Mély indigó",palNebula:"Meleg köd",palIce:"Jég",linkCopied:"Link a vágólapra másolva",photoSaved:"Fotó mentve",guardOn:"Teljesítményőr: kevesebb részlet a sima mozgásért",projOn:"Projektor mód — Esc a kilépéshez",cometSummoned:"Új üstökös zuhan a Nap felé…",keplerCap:"A bolygók nem állandó sebességgel haladnak. A Nap felé esnek, napközelben a leggyorsabbak — Kepler 1609-ben látta meg.",years:"év",days:"nap",rate:"ütem",season:"Évszak",spring:"Tavasz",summer:"Nyár",autumn:"Ősz",winter:"Tél",period:"Keringési idő",dist:"Közepes távolság",fast:"napközelben — gyorsan halad",slow:"naptávolban — lassan halad",mid:"pálya közepén",hint:"H UI elrejtés · F teljes képernyő · P fotó · Szóköz projektor · M hang · 1–8 bolygókövetés · C üstökös · Esc elenged",moonN:"Hold",comet:"Üstökös",comets:"Üstökösök",actions:"Műveletek",quickCtl:"Gyorsvezérlők",pauseTime:"Idő megállítása",prevPlanet:"Előző bolygó",nextPlanet:"Következő bolygó",mercury:"Merkúr",venus:"Vénusz",earth:"Föld",mars:"Mars",jupiter:"Jupiter",saturn:"Szaturnusz",uranus:"Uránusz",neptune:"Neptunusz",pluto:"Plútó"},
+ro:{tabSys:"Sistem",tabVis:"Vizual",tabSnd:"Sunet",speed:"Viteza timpului",daysPerS:"zile/s",paused:"pauză",tilt:"Înclinare cameră",zoom:"Zoom",kepler:"Mișcare Kepler",orbits:"Traiectorii",trails:"Urme",labels:"Etichete",asteroids:"Centura de asteroizi",kuiper:"Centura Kuiper",moon:"Luna",parallax:"Paralaxă",summon:"Invocă o cometă ☄",palettes:"Paletă",autoPal:"Schimbare automată",boost:"Intensitate culoare",nebula:"Densitate nebuloasă",blur:"Estompare fundal",zodiac:"Lumină zodiacală",guard:"Gardian de performanță",photo:"Foto",copy:"Copiază linkul",projector:"Proiector",hideui:"Ascunde UI",sound:"Activează sunetul",master:"Volum principal",drone:"Zumzet spațial",wind:"Vânt solar",chimes:"Clopoței orbitali",shimmer:"Sclipire cometă",follow:"Urmează simularea",palClassic:"Clasic",palIndigo:"Indigo profund",palNebula:"Nebuloasă caldă",palIce:"Gheață",linkCopied:"Link copiat în clipboard",photoSaved:"Fotografie salvată",guardOn:"Gardian: detalii reduse pentru mișcare lină",projOn:"Mod proiector — Esc pentru ieșire",cometSummoned:"O nouă cometă se prăbușește spre Soare…",keplerCap:"Planetele nu se mișcă cu viteză constantă. Ele cad spre Soare, cel mai repede la periheliu — Kepler a văzut asta în 1609.",years:"ani",days:"zile",rate:"ritm",season:"Anotimp",spring:"Primăvară",summer:"Vară",autumn:"Toamnă",winter:"Iarnă",period:"Perioadă",dist:"Distanța medie",fast:"aproape de periheliu — se mișcă repede",slow:"aproape de afeliu — se mișcă încet",mid:"la mijlocul orbitei",hint:"H ascunde UI · F ecran complet · P foto · Spațiu proiector · M sunet · 1–8 urmărește planeta · C cometă · Esc eliberează",moonN:"Luna",comet:"Cometă",comets:"Comete",actions:"Acțiuni",quickCtl:"Comenzi rapide",pauseTime:"Oprește timpul",prevPlanet:"Planeta anterioară",nextPlanet:"Planeta următoare",mercury:"Mercur",venus:"Venus",earth:"Pământ",mars:"Marte",jupiter:"Jupiter",saturn:"Saturn",uranus:"Uranus",neptune:"Neptun",pluto:"Pluto"},
+de:{tabSys:"System",tabVis:"Optik",tabSnd:"Klang",speed:"Zeitgeschwindigkeit",daysPerS:"Tage/s",paused:"pausiert",tilt:"Kameraneigung",zoom:"Zoom",kepler:"Kepler-Bewegung",orbits:"Bahnlinien",trails:"Spuren",labels:"Beschriftung",asteroids:"Asteroidengürtel",kuiper:"Kuipergürtel",moon:"Mond",parallax:"Parallaxe",summon:"Komet beschwören ☄",palettes:"Palette",autoPal:"Automatischer Wechsel",boost:"Farbverstärkung",nebula:"Nebeldichte",blur:"Hintergrundunschärfe",zodiac:"Zodiakallicht",guard:"Leistungswächter",photo:"Foto",copy:"Link kopieren",projector:"Projektor",hideui:"UI ausblenden",sound:"Ton aktivieren",master:"Gesamtlautstärke",drone:"Weltraum-Dröhnen",wind:"Sonnenwind",chimes:"Bahnenklänge",shimmer:"Kometenschimmer",follow:"Der Simulation folgen",palClassic:"Klassisch",palIndigo:"Tiefes Indigo",palNebula:"Warmer Nebel",palIce:"Eis",linkCopied:"Link in Zwischenablage kopiert",photoSaved:"Foto gespeichert",guardOn:"Leistungswächter: weniger Details für flüssige Bewegung",projOn:"Projektormodus — Esc zum Beenden",cometSummoned:"Ein neuer Komet stürzt zur Sonne…",keplerCap:"Planeten bewegen sich nicht mit konstanter Geschwindigkeit. Sie fallen zur Sonne, am schnellsten im Perihel — Kepler erkannte es 1609.",years:"J",days:"T",rate:"Rate",season:"Jahreszeit",spring:"Frühling",summer:"Sommer",autumn:"Herbst",winter:"Winter",period:"Umlaufzeit",dist:"Mittlere Distanz",fast:"nahe Perihel — schnell",slow:"nahe Aphel — langsam",mid:"mittlere Bahn",hint:"H UI ausblenden · F Vollbild · P Foto · Leertaste Projektor · M Ton · 1–8 Planet folgen · C Komet · Esc loslassen",moonN:"Mond",comet:"Komet",comets:"Kometen",actions:"Aktionen",quickCtl:"Schnellsteuerung",pauseTime:"Zeit anhalten",prevPlanet:"Vorheriger Planet",nextPlanet:"Nächster Planet",mercury:"Merkur",venus:"Venus",earth:"Erde",mars:"Mars",jupiter:"Jupiter",saturn:"Saturn",uranus:"Uranus",neptune:"Neptun",pluto:"Pluto"}
 };
 let lang=localStorage.getItem("orrery-lang")||"en";
 if(!I18N[lang])lang="en";
@@ -206,6 +206,7 @@ const SEED=parseInt(urlQ.get("seed"))||((Math.random()*1e9)|0);
 let rng=mulberry32(SEED);
 
 /* ============ STATE ============ */
+const pctParam=(v,def)=>v===null||v===""||isNaN(v)?def:Math.min(100,Math.max(0,+v)); // URL value to 0–100, else the default
 const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const S={
   speed:+(urlQ.get("speed")??10),          // days per second
@@ -224,6 +225,7 @@ const S={
   autoPal:urlQ.get("apal")==="1",
   boost:+(urlQ.get("boost")??15),
   nebula:+(urlQ.get("neb")??15),
+  blur:pctParam(urlQ.get("blur"),50),    // background blur inside Pluto's orbit, %
   zodiac:urlQ.get("zod")!=="0",
   guard:urlQ.get("guard")!=="0",
   follow:urlQ.get("follow")||null,
@@ -241,13 +243,13 @@ const cam={tilt:S.tilt,zoom:S.zoom,x:0,y:0,tx:0,ty:0};
 
 /* ============ PALETTES ============ */
 const PALETTES=[
- {key:"palClassic",accent:"#7fb4ff",bgTop:"#03040a",bgBot:"#070b18",star:"255,255,255",neb1:"90,120,200",neb2:"140,110,190",orbit:"140,170,220"},
- {key:"palIndigo",accent:"#8f9bff",bgTop:"#050418",bgBot:"#0b0930",star:"220,225,255",neb1:"80,70,220",neb2:"130,80,200",orbit:"150,150,240"},
- {key:"palNebula",accent:"#ffb47f",bgTop:"#0a0508",bgBot:"#180b12",star:"255,240,225",neb1:"220,120,80",neb2:"200,80,140",orbit:"230,170,140"},
- {key:"palIce",accent:"#7fe8ff",bgTop:"#020a0e",bgBot:"#06141e",star:"220,245,255",neb1:"70,180,220",neb2:"90,140,230",orbit:"140,210,235"}
+ {key:"palClassic",accent:"#7fb4ff",bgTop:"#03040a",bgBot:"#070b18",star:"255,255,255",neb1:"90,120,200",neb2:"140,110,190",orbit:"175,200,245"},
+ {key:"palIndigo",accent:"#8f9bff",bgTop:"#050418",bgBot:"#0b0930",star:"220,225,255",neb1:"80,70,220",neb2:"130,80,200",orbit:"180,180,255"},
+ {key:"palNebula",accent:"#ffb47f",bgTop:"#0a0508",bgBot:"#180b12",star:"255,240,225",neb1:"220,120,80",neb2:"200,80,140",orbit:"250,200,170"},
+ {key:"palIce",accent:"#7fe8ff",bgTop:"#020a0e",bgBot:"#06141e",star:"220,245,255",neb1:"70,180,220",neb2:"90,140,230",orbit:"165,228,250"}
 ];
 /* ============ CANVASES & DPI ============ */
-const bgA=document.getElementById("bgA"),bgB=document.getElementById("bgB"),scene=document.getElementById("scene");
+const bgA=document.getElementById("bgA"),bgB=document.getElementById("bgB"),bgBlur=document.getElementById("bgBlur"),scene=document.getElementById("scene");
 const ctx=scene.getContext("2d");
 let W=0,H=0,DPR=1,isMobile=matchMedia("(max-width:700px)").matches;
 /* starfield bleed (CSS px) on every edge: > max parallax shift (14/2 = 7 px, 10/2 = 5 px) plus margin */
@@ -258,6 +260,8 @@ function resize(){
   W=innerWidth;H=innerHeight;
   for(const c of[bgA,bgB,scene]){const b=c===scene?0:BLEED,cw=W+2*b,ch=H+2*b;
     c.width=Math.round(cw*DPR);c.height=Math.round(ch*DPR);c.style.width=cw+"px";c.style.height=ch+"px";c.style.left=c.style.top=-b+"px";}
+  bgBlur.width=Math.round((W+2*BLEED)/2);bgBlur.height=Math.round((H+2*BLEED)/2); // half CSS resolution is enough for a blurred picture
+  bgBlur.style.cssText=bgA.style.cssText;bgBlur.style.opacity=S.blur/100;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   setPeek();
   drawStarfield(bgA,PALETTES[S.palette]);
@@ -318,6 +322,68 @@ function drawStarfield(canvas,pal){
     g.beginPath();g.arc(x,y,sz,0,TAU);g.fill();
     if(sz>1.8*d){const gr=g.createRadialGradient(x,y,0,x,y,sz*4);gr.addColorStop(0,`rgba(${pal.star},.25)`);gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.beginPath();g.arc(x,y,sz*4,0,TAU);g.fill();}
   }
+  if(canvas===bgA)blurA=makeBlurSet(bgA);else blurB=makeBlurSet(bgB);
+  blurKey="";
+}
+/* ============ DEPTH BLUR (background only) ============ */
+/* Sharp outside Pluto's orbit, softer and softer toward the Sun. #scene is never blurred,
+   so planets, belts and orbit lines stay crisp. */
+/* [scale, box radius, r where it starts to show, r where it is full]; r = 1 on Pluto's orbit */
+const BLUR_STEPS=[[1,0,1,.82],[1,1,.86,.6],[.5,1,.64,.38],[.5,3,.42,.1]];
+/* three box passes ~ gaussian; plain JS because Safari has no ctx.filter */
+function boxBlur(g,w,h,rad){
+  const im=g.getImageData(0,0,w,h),n=2*rad+1;
+  let a=im.data,b=new Uint8ClampedArray(a.length);
+  const pass=(src,dst,len,lines,step,lineStep)=>{
+    for(let l=0;l<lines;l++)for(let c=0;c<3;c++){
+      const o=l*lineStep+c,last=o+(len-1)*step;
+      let sum=src[o]*(rad+1);
+      for(let i=1;i<=rad;i++)sum+=src[Math.min(o+i*step,last)];
+      for(let i=0,p=o;i<len;i++,p+=step){
+        dst[p]=sum/n;
+        sum+=src[Math.min(p+(rad+1)*step,last)]-src[Math.max(p-rad*step,o)];
+      }
+    }
+  };
+  b.set(a);
+  for(let k=0;k<3;k++){pass(a,b,w,h,4,w*4);pass(b,a,h,w,w*4,4);}
+  g.putImageData(im,0,0);
+}
+function makeBlurSet(src){
+  let prev=src;
+  return BLUR_STEPS.map(([sc,rad])=>{
+    const c=makeCanvas(bgBlur.width*sc,bgBlur.height*sc),g=c.getContext("2d",{willReadFrequently:true});
+    g.imageSmoothingQuality="high";g.drawImage(prev,0,0,c.width,c.height);
+    if(rad)boxBlur(g,c.width,c.height,rad);
+    return prev=c;
+  });
+}
+let blurA=null,blurB=null,blurTmp=null,blurKey="";
+/* called every frame; repaints only when the picture or the palette fade changed, or the camera moved
+   by more than ~1.5% of Pluto's orbit (the mask edge is so soft that smaller steps are invisible) */
+function drawDepthBlur(){
+  if(!blurA||!S.blur)return;
+  const w=bgBlur.width,h=bgBlur.height,o=[0,0,0];projectXYZ(0,0,0,o);
+  const rx=dispR(PLUTO.a)*cam.zoom,ry=rx*Math.max(Math.sin(cam.tilt*Math.PI/180),.12);
+  const mix=palFade.on&&blurB?clamp(palFade.t,0,1):0;
+  const q=Math.max(2,rx*.015);
+  const key=[o[0]/q,o[1]/q,Math.log(rx)/.015,ry/rx/.015].map(Math.round).join()+","+mix.toFixed(2);
+  if(key===blurKey)return;
+  blurKey=key;
+  if(!blurTmp||blurTmp.width!==w||blurTmp.height!==h)blurTmp=makeCanvas(w,h);
+  const g=bgBlur.getContext("2d"),t=blurTmp.getContext("2d");
+  g.clearRect(0,0,w,h);
+  BLUR_STEPS.forEach(([,,r0,r1],i)=>{
+    t.globalCompositeOperation="copy";t.globalAlpha=1;t.drawImage(blurA[i],0,0,w,h);
+    if(mix>0){t.globalCompositeOperation="source-over";t.globalAlpha=mix;t.drawImage(blurB[i],0,0,w,h);t.globalAlpha=1;}
+    t.globalCompositeOperation="destination-in";
+    const cx=(o[0]+BLEED)/2,cy=(o[1]+BLEED)/2,ex=rx/2,ey=ry/2;
+    t.save();t.translate(cx,cy);t.scale(ex,ey);
+    const m=t.createRadialGradient(0,0,0,0,0,r0);
+    m.addColorStop(0,"#000");m.addColorStop(r1/r0,"#000");m.addColorStop((r0+r1)/2/r0,"rgba(0,0,0,.5)");m.addColorStop(1,"rgba(0,0,0,0)");
+    t.fillStyle=m;t.fillRect(-cx/ex,-cy/ey,w/ex,h/ey);t.restore();
+    g.drawImage(blurTmp,0,0);
+  });
 }
 /* palette crossfade: bgB fades in over bgA */
 const palFade={on:false,to:0,t:0};
@@ -631,16 +697,16 @@ function buildSprites(){
    g.fillStyle=gr;g.fillRect(0,0,sz,sz);
    coronaSpr={c,half:sz/2};}
   /* --- dots --- */
-  beltDot=softDot(1.5*DPR,"190,172,150");
-  kuiperDot=softDot(1.4*DPR,"150,180,210");
+  beltDot=softDot(1.5*DPR,"226,206,178");
+  kuiperDot=softDot(1.5*DPR,"180,208,238");
   ionDot=softDot(3*DPR,"143,208,255");
   dustDot=softDot(3.4*DPR,"255,225,170");
-  {const L=Math.ceil(48*s),Hc=Math.ceil(28*s),c3=makeCanvas(L,Hc),g3=c3.getContext("2d");
-   g3.translate(L*.3,Hc/2);g3.scale(1.8,1);
+  {const L=Math.ceil(60*s),Hc=Math.ceil(28*s),c3=makeCanvas(L,Hc),g3=c3.getContext("2d");
+   g3.translate(L*.42,Hc/2);g3.scale(1.8,1);
    const gr3=g3.createRadialGradient(0,0,0,Hc*.06,0,Hc*.47);
    gr3.addColorStop(0,"rgba(195,248,238,.95)");gr3.addColorStop(.3,"rgba(172,238,228,.4)");gr3.addColorStop(1,"rgba(150,225,220,0)");
    g3.fillStyle=gr3;g3.fillRect(-L,-Hc,2*L,2*Hc);
-   comaSpr={c:c3,ax:L*.3,ay:Hc/2};}
+   comaSpr={c:c3,ax:L*.42,ay:Hc/2};}
   ringShadow=softDarkDot(30*s);
   {const r2=12*s,sz2=Math.ceil(r2*2.6),c2=makeCanvas(sz2,sz2),g2=c2.getContext("2d");
    const gr2=g2.createRadialGradient(sz2/2,sz2/2,0,sz2/2,sz2/2,sz2/2);
@@ -884,6 +950,7 @@ function draw(dtReal){
   const pal=PALETTES[palFade.on?palFade.to:S.palette];
   const t=cam.tilt*Math.PI/180,st=Math.sin(t),ct=Math.cos(t);
   const now=performance.now()/1000;
+  drawDepthBlur();
 
   /* --- zodiacal light (under everything) --- */
   if(S.zodiac&&zodiacSpr){
@@ -896,11 +963,11 @@ function draw(dtReal){
 
   /* --- orbit paths --- */
   if(S.orbits){
-    ctx.lineWidth=1;
+    ctx.lineWidth=1.2;
     for(const b of[...bodies,pluto,...(S.cometsOn?comets:[])]){
       if(!b.orbPts)continue;
       const hov=(hoverBody===b||followBody===b);
-      ctx.strokeStyle=`rgba(${pal.orbit},${hov?.5:.14})`;
+      ctx.strokeStyle=`rgba(${pal.orbit},${hov?.8:b.id==="comet"?.24:.38})`;
       ctx.beginPath();
       for(let i=0;i<=ORB_SEG;i++){
         const j=(i%ORB_SEG)*3;
@@ -927,13 +994,13 @@ function draw(dtReal){
       if(px<-margin||px>W+margin)continue;
       const py=((y-cam.y)*st+z*ct)*cam.zoom+H/2+S.panY;
       if(py<-margin||py>H+margin)continue;
-      ctx.globalAlpha=astB[i]*.55;
+      ctx.globalAlpha=Math.min(1,astB[i]*1.05);
       ctx.drawImage(beltDot.c,(px-beltDot.half/DPR)|0,(py-beltDot.half/DPR)|0,beltDot.c.width/DPR,beltDot.c.height/DPR);
     }
     ctx.globalAlpha=1;
   }
   if(S.kuiper){
-    ctx.globalAlpha=.38;
+    ctx.globalAlpha=.62;
     for(let i=0;i<KUI_N;i++){
       const M=kuiM[i],e=kuiE[i];
       const nu=M+2*e*Math.sin(M);
@@ -1087,8 +1154,21 @@ function drawSun(sunP,now,st,ct){
 }
 function drawComet(c,st,ct,sunP){
   const os=1/DPR,zs=cam.zoom/spriteScale;
-  const act=c.act;
+  const dens=clamp(Math.sqrt(S.speed/40),.18,1); // slow time packs the particles together: dim them so the head does not burn out
+  const act=c.act,head=Math.max(act,.3); // head: a far comet keeps a small visible glow
   ctx.globalCompositeOperation="lighter";
+  /* smooth ion-tail beam away from the Sun: keeps the tail readable between the particles */
+  if(act>.01){
+    const dx=c.px-sunP[0],dy=c.py-sunP[1],d=Math.hypot(dx,dy)||1;
+    const len=(50+130*act)*Math.pow(cam.zoom,.7),wd=5+7*act;
+    ctx.save();ctx.translate(c.px,c.py);ctx.rotate(Math.atan2(dy,dx));
+    ctx.globalAlpha=clamp(d/20,0,1)*(.25+.75*act);
+    const bg=ctx.createLinearGradient(0,0,len,0);
+    bg.addColorStop(0,"rgba(190,230,255,.75)");bg.addColorStop(.35,"rgba(130,195,255,.32)");bg.addColorStop(1,"rgba(110,170,255,0)");
+    ctx.fillStyle=bg;
+    for(const k of[1,.55,.25]){ctx.globalAlpha*=.8;ctx.beginPath();ctx.moveTo(0,-1.2);ctx.lineTo(len,-wd*k);ctx.lineTo(len,wd*k);ctx.lineTo(0,1.2);ctx.fill();}
+    ctx.restore();
+  }
   /* dust tail first (under), then ion */
   if(act>.01){
     const dw=dustDot.c.width*os,dh=dustDot.half*os;
@@ -1096,8 +1176,8 @@ function drawComet(c,st,ct,sunP){
       const life=c.dust[i+6];if(life<=0)continue;
       projectXYZ(c.dust[i],c.dust[i+1],c.dust[i+2],projTmp);
       if(projTmp[0]<-40||projTmp[0]>W+40||projTmp[1]<-40||projTmp[1]>H+40)continue;
-      ctx.globalAlpha=life*.5*act;
-      const s2=(0.6+life*.9);
+      ctx.globalAlpha=life*(1.3-life)*.95*act*dens;
+      const s2=(0.7+life*1);
       ctx.drawImage(dustDot.c,(projTmp[0]-dh*s2)|0,(projTmp[1]-dh*s2)|0,dw*s2,dw*s2);
     }
     const iw=ionDot.c.width*os,ih=ionDot.half*os;
@@ -1105,23 +1185,25 @@ function drawComet(c,st,ct,sunP){
       const life=c.ion[i+6];if(life<=0)continue;
       projectXYZ(c.ion[i],c.ion[i+1],c.ion[i+2],projTmp);
       if(projTmp[0]<-40||projTmp[0]>W+40||projTmp[1]<-40||projTmp[1]>H+40)continue;
-      ctx.globalAlpha=life*.7*act;
-      const s2=(0.4+life*.7);
+      ctx.globalAlpha=Math.min(1,life*.9*act)*Math.sqrt(dens);
+      const s2=(0.5+life*.8);
       ctx.drawImage(ionDot.c,(projTmp[0]-ih*s2)|0,(projTmp[1]-ih*s2)|0,iw*s2,iw*s2);
     }
-    /* coma: teardrop stretched anti-sunward into the tail, not a symmetric ball */
+  }
+  /* coma: teardrop stretched anti-sunward into the tail, not a symmetric ball */
+  {
     const angA=Math.atan2(c.py-sunP[1],c.px-sunP[0]);
-    const scl=os*zs*(.5+act*.85);
+    const scl=os*zs*(.5+head*.85);
     ctx.save();
     ctx.translate(c.px|0,c.py|0);ctx.rotate(angA);
-    ctx.globalAlpha=act*.8;
+    ctx.globalAlpha=.35+head*.5;
     ctx.drawImage(comaSpr.c,-comaSpr.ax*scl,-comaSpr.ay*scl,comaSpr.c.width*scl,comaSpr.c.height*scl);
     ctx.restore();
   }
   /* nucleus */
-  ctx.globalAlpha=.55+act*.45;
-  ctx.fillStyle=act>.05?"#eafffa":"#9aa0a6";
-  ctx.beginPath();ctx.arc(c.px,c.py,Math.max(1,1.6*zs*(0.6+act*.8)),0,TAU);ctx.fill();
+  ctx.globalAlpha=.8+act*.2;
+  ctx.fillStyle=act>.05?"#f4fffc":"#d5e2ea";
+  ctx.beginPath();ctx.arc(c.px,c.py,Math.max(1.4,1.8*zs*(0.7+act*.8)),0,TAU);ctx.fill();
   ctx.globalAlpha=1;
   ctx.globalCompositeOperation="source-over";
   c.screenR=Math.max(4,6*zs);
@@ -1244,7 +1326,7 @@ scene.addEventListener("mousemove",e=>{
   if(S.parallax&&!REDUCED&&FINE_PTR.matches){
     const px=(e.clientX/W-.5)*-14,py=(e.clientY/H-.5)*-10;
     bgA.style.transform=`translate(${px}px,${py}px)`;
-    bgB.style.transform=`translate(${px}px,${py}px)`;
+    bgB.style.transform=bgBlur.style.transform=bgA.style.transform;
   }
 });
 scene.addEventListener("mousedown",e=>{dragging=true;dragMoved=false;lastMx=e.clientX;lastMy=e.clientY;});
@@ -1345,6 +1427,7 @@ function buildPanel(){
     tgl("autoPal",T("autoPal"),S.autoPal)+
     slider("boost",T("boost"),0,25,1,S.boost,"%")+
     slider("nebula",T("nebula"),0,25,1,S.nebula,"%")+
+    slider("blur",T("blur"),0,100,5,S.blur,"%")+
     tgl("zodiacT",T("zodiac"),S.zodiac)+
     tgl("guard",T("guard"),S.guard)+
     `<div class="secT">${T("actions")}</div><div class="btnRow">
@@ -1383,7 +1466,7 @@ function wirePanel(){
   on("kuiper","change",e=>S.kuiper=e.target.checked);
   on("moonT","change",e=>S.moon=e.target.checked);
   on("cometsT","change",e=>{S.cometsOn=e.target.checked;if(!S.cometsOn&&followBody&&followBody.id==="comet")releaseFollow();});
-  on("parallax","change",e=>{S.parallax=e.target.checked;if(!S.parallax){bgA.style.transform="";bgB.style.transform="";}});
+  on("parallax","change",e=>{S.parallax=e.target.checked;if(!S.parallax){bgA.style.transform="";bgB.style.transform=bgBlur.style.transform="";}});
   on("summonBtn","click",summonComet);
   document.querySelectorAll(".palBtn").forEach(b=>b.addEventListener("click",()=>setPalette(+b.dataset.pal)));
   on("autoPal","change",e=>{S.autoPal=e.target.checked;autoPalT=0;});
@@ -1391,6 +1474,7 @@ function wirePanel(){
   const debRebuild=()=>{clearTimeout(rbT);rbT=setTimeout(()=>{drawStarfield(bgA,PALETTES[S.palette]);buildSprites();},350);};
   on("boost","input",e=>{S.boost=+e.target.value;setV("boost",S.boost+"%");debRebuild();});
   on("nebula","input",e=>{S.nebula=+e.target.value;setV("nebula",S.nebula+"%");debRebuild();});
+  on("blur","input",e=>{S.blur=+e.target.value;setV("blur",S.blur+"%");bgBlur.style.opacity=S.blur/100;});
   on("zodiacT","change",e=>S.zodiac=e.target.checked);
   on("guard","change",e=>{S.guard=e.target.checked;guardFired=false;});
   on("photoBtn","click",takePhoto);
@@ -1473,6 +1557,7 @@ function takePhoto(){
   g.drawImage(bgA,bx,bx,scene.width,scene.height,0,0,out.width,out.height);
   const bo=parseFloat(bgB.style.opacity)||0;
   if(bo>0){g.globalAlpha=bo;g.drawImage(bgB,bx,bx,scene.width,scene.height,0,0,out.width,out.height);g.globalAlpha=1;}
+  g.globalAlpha=S.blur/100;g.drawImage(bgBlur,BLEED/2,BLEED/2,W/2,H/2,0,0,out.width,out.height);g.globalAlpha=1;
   g.drawImage(scene,0,0,out.width,out.height);
   const a=document.createElement("a");
   a.download="orrery-"+Date.now()+".png";
@@ -1485,7 +1570,7 @@ function copyLink(){
   const q=new URLSearchParams({seed:SEED,speed:S.speed,tilt:Math.round(S.tilt),zoom:S.zoom.toFixed(2),
     kepler:S.kepler?1:0,orbits:S.orbits?1:0,trails:S.trails?1:0,labels:S.labels?1:0,
     belt:S.belt?1:0,kuiper:S.kuiper?1:0,moon:S.moon?1:0,com:S.cometsOn?1:0,par:S.parallax?1:0,
-    pal:S.palette,apal:S.autoPal?1:0,boost:S.boost,neb:S.nebula,zod:S.zodiac?1:0,guard:S.guard?1:0});
+    pal:S.palette,apal:S.autoPal?1:0,boost:S.boost,neb:S.nebula,blur:S.blur,zod:S.zodiac?1:0,guard:S.guard?1:0});
   if(S.follow)q.set("follow",S.follow);
   const url=location.origin+location.pathname+"?"+q.toString();
   (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject())
